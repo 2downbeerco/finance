@@ -198,6 +198,7 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 .td-table td.neg{color:var(--color-bad)}
 .td-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-kpis5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.td-barnote{margin:12px 0 0;padding:10px 14px;border-left:3px solid #E8A525;background:var(--color-panel);border-radius:6px;font-size:14px;line-height:1.5;color:var(--color-fg)}
 @media(max-width:900px){.td-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.td-kpis5>:last-child{grid-column:1/-1}.td-two,.td-three{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.td-big{font-size:22px}.td-cost{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 8.6em}}
 @media print{.td-scroll{overflow:visible}}
@@ -322,6 +323,7 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 <div class="td-card" id="bars-discounts" data-embeddable><p class="td-muted">Discounts given</p><p class="td-big" data-draw="b_discounts">—</p><p class="td-muted" data-draw="bp_discounts">—</p></div>
 <div class="td-card" id="bars-rate" data-embeddable><p class="td-muted">Effective rate, ₹ per litre</p><p class="td-big" data-draw="b_per_litre">—</p><p class="td-muted" data-draw="bp_per_litre">—</p></div>
 </section>
+<div data-draw="bNote"></div>
 <section class="td-two">
 <div class="td-card" id="chart-bars" data-embeddable data-source="barview barone"><h2 class="td-h2"><span data-draw="bWho1">—</span>, sales by <span data-draw="bU1">month</span></h2><p class="td-muted"><span data-draw="bYear1">—</span>, ₹ lakh</p>
 <div class="td-leg"><span><i data-sw3="0"></i>Service bills</span><span><i data-sw3="1"></i>MRP bills</span></div><div class="td-chart" data-draw="bChart"></div></div>
@@ -660,7 +662,11 @@ for(const k in FM){dash.draw('b_'+k,el=>{const r=cur(),f=bar&&k==='bars'?'orders
 dash.draw('bMonth',el=>{const ys=by();if(!ys){el.replaceChildren();return}const d=bd();
   el.replaceChildren(new Option('All years, '+d[0].name+' to '+d[d.length-1].name,AY),...[...ys].reverse().map(y=>{const g=document.createElement('optgroup'),q=d.filter(r=>r.year===y.year);g.label=y.year;g.append(new Option(y.year+(q.length<12?', '+q[0].name.slice(0,3)+' to '+q[q.length-1].name.slice(0,3)+' so far':', full year'),y.month),...[...q].reverse().map(r=>new Option(r.name,r.month)));return g}));el.value=cur().month;
   el.onchange=()=>{bm=el.value;redraw();dash.draw('bPick')}});
-const redraw=()=>{for(const k in FM){dash.draw('b_'+k);dash.draw('bp_'+k)}['bU1','bU2','bU3','bBeers','bMonthName','bChart','bTable','bTable1','bYear1','bYear2','bYear3','bWho1','bWho2','bWho3','bKegs','bRatesHead','bRates'].forEach(n=>dash.draw(n))};
+// Swaps between bars that change one bar's ₹ per litre (each month still matches its invoices)
+const BNOTES=[{bar:'Kerala Quarters',month:'2026-07',year:'FY27',text:'July is billed for 3 kegs but counts 2. Its Other Weiss keg went to GOAT Brew on 13 Aug, and Kerala Quarters got a free keg at Taftoon BKC in August in exchange, so its ₹ per litre for July looks high.'},
+  {bar:'Taftoon BKC',month:'2026-08',year:'FY27',text:'August includes a free Missing Piece keg (₹7,654) given in exchange for the Kerala Quarters keg that went to GOAT Brew. Kerala Quarters paid for it in July, so Taftoon’s ₹ per litre for August looks low.'}];
+dash.draw('bNote',el=>{const r=cur(),n=bar&&r&&BNOTES.find(x=>x.bar===bar&&(r.month===x.month||(r.month===r.year&&(r.year===x.year||r.year===AY))));if(!n){el.replaceChildren();return}const q=document.createElement('p');q.className='td-barnote';q.textContent=n.text;el.replaceChildren(q)});
+const redraw=()=>{for(const k in FM){dash.draw('b_'+k);dash.draw('bp_'+k)}['bNote','bU1','bU2','bU3','bBeers','bMonthName','bChart','bTable','bTable1','bYear1','bYear2','bYear3','bWho1','bWho2','bWho3','bKegs','bRatesHead','bRates'].forEach(n=>dash.draw(n))};
 const setBar=v=>{bar=v;document.querySelectorAll('[data-all-bars]').forEach(e=>e.hidden=!!bar);document.querySelectorAll('[data-one-bar]').forEach(e=>e.hidden=!bar);redraw()};
 dash.draw('bPick',el=>{const d=dash.data('barone'),a=dash.data('barview');if(d.status!=='ok'||a.status!=='ok'){el.replaceChildren(new Option('All bars',''));return}const p=cur(),names=[...new Set(d.data.map(r=>r.bar))],on=new Set(p?d.data.filter(r=>r.month===p.month&&(r.orders>0||r.litres>0)).map(r=>r.bar):[]);
   if(bar&&!on.has(bar)){setBar(null)}
