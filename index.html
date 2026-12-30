@@ -136,7 +136,7 @@ async function tdReadAll(table) {
 }
 
 // ── Small stand-in for the dashboard runtime: loaders, calculations and draws ──
-(()=>{const SPEC={"live": ["bar_beers", "bar_detail", "bar_kegs", "bar_months", "bar_rates", "bar_years", "events", "month_to_date"], "files": ["periods", "pnl", "bar_history", "bar_beer_history", "bar_detail_history", "store_history", "bank_tally"], "sheets": ["growler_web", "growler_rest", "growler_rate", "patel_kegs"]},S={},A={},LD={},C={},DD={},ON=[],CACHE={};let MODE='loading';
+(()=>{const SPEC={"live": ["bar_beers", "bar_detail", "bar_kegs", "bar_months", "bar_rates", "bar_years", "events", "month_to_date"], "files": ["periods", "pnl", "bar_history", "bar_beer_history", "bar_detail_history", "store_history", "bank_tally", "receivables"], "sheets": ["growler_web", "growler_rest", "growler_rate", "patel_kegs"]},S={},A={},LD={},C={},DD={},ON=[],CACHE={};let MODE='loading';
 const wrap=r=>'<untrusted-data-x>\n'+JSON.stringify(r)+'\n</untrusted-data-x>';
 const data=i=>{if(i in CACHE)return CACHE[i];let out;
   if(C[i]){const v=C[i].inputs.map(x=>data(x)),bad=v.find(x=>x.status!=='ok');if(bad)out={status:bad.status,data:null};else{try{out={status:'ok',data:C[i].fn(...v.map(x=>structuredClone(x.data)))}}catch(e){console.error(i,e);out={status:'error',data:null}}}}
@@ -198,6 +198,7 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 .td-table td.neg{color:var(--color-bad)}
 .td-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-kpis5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.td-table tr.rec-bar{cursor:pointer}.td-table tr.rec-bar td:first-child::before{content:'▸ ';color:var(--color-fg-muted)}.td-table tr.rec-bar.open td:first-child::before{content:'▾ '}.td-table tr.rec-bill td{color:var(--color-fg-muted);font-size:12px}.td-table tr.rec-bill td:first-child{padding-left:26px}
 .td-barnote{margin:12px 0 0;padding:10px 14px;border-left:3px solid #E8A525;background:var(--color-panel);border-radius:6px;font-size:14px;line-height:1.5;color:var(--color-fg)}
 @media(max-width:900px){.td-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.td-kpis5>:last-child{grid-column:1/-1}.td-two,.td-three{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.td-big{font-size:22px}.td-cost{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 8.6em}}
@@ -263,6 +264,7 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 <button type="button" role="tab" id="open-events" data-tab="events" aria-controls="tab-events" aria-selected="false">Events</button>
 <button type="button" role="tab" id="open-beers" data-tab="beers" aria-controls="tab-beers" aria-selected="false">Beers</button>
 <button type="button" role="tab" id="open-cash" data-tab="cash" aria-controls="tab-cash" aria-selected="false">Cash</button>
+<button type="button" role="tab" id="open-receivables" data-tab="receivables" aria-controls="tab-receivables" aria-selected="false">Receivables</button>
 <button type="button" role="tab" id="open-trends" data-tab="trends" aria-controls="tab-trends" aria-selected="false">Trends</button>
 <button type="button" role="tab" id="open-pnl" data-tab="pnl" aria-controls="tab-pnl" aria-selected="false">Profit and loss</button>
 </nav></div>
@@ -417,6 +419,20 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 <p class="td-muted" id="cash-old" hidden>The Tally bank balances run to <span data-draw="cashTo">—</span>, so these aren’t today’s balances.</p>
 <div id="cash-now" hidden><p class="td-big" data-draw="cashTotal">—</p><p class="td-muted">Covers <span data-draw="cashMonths">—</span> months of costs, at the average of the last 3 months</p></div>
 <div class="td-scroll"><table class="td-table" data-source="cash" data-row-key="account"><thead><tr><th data-field="account">Account</th><th data-field="balance">Balance</th><th data-field="upto">As of</th></tr></thead><tbody data-draw="cashBody"></tbody></table></div></div>
+</section>
+<section class="td-tab" id="tab-receivables" role="tabpanel" aria-labelledby="open-receivables" hidden>
+<div class="td-bar1"><div><h2 class="td-sec" id="receivables">Receivables</h2><p class="td-muted">Unpaid bills in Tally for SAGA, Drifters and Two Down Hospitality, to <span data-draw="rAsOf">—</span>. Bars, stores and events only. Overdue means past the credit period on the bar’s ledger.</p></div></div>
+<section class="td-kpis" aria-label="Receivables, FY27 bills">
+<div class="td-card" id="rec-total" data-embeddable data-source="receivables"><p class="td-muted">Unpaid, FY27 bills</p><p class="td-big" data-draw="rTotal">—</p><p class="td-muted" data-draw="rTotalN">—</p></div>
+<div class="td-card" id="rec-overdue" data-embeddable data-source="receivables"><p class="td-muted">Past the credit period</p><p class="td-big" data-draw="rOver">—</p><p class="td-muted" data-draw="rOverN">—</p></div>
+<div class="td-card" id="rec-over30" data-embeddable data-source="receivables"><p class="td-muted">More than 30 days late</p><p class="td-big" data-draw="rOver30">—</p><p class="td-muted" data-draw="rOver30N">—</p></div>
+<div class="td-card" id="rec-bars" data-embeddable data-source="receivables"><p class="td-muted">Bars past the credit period</p><p class="td-big" data-draw="rBars">—</p><p class="td-muted" data-draw="rBarsN">—</p></div>
+</section>
+<section class="td-card" id="rec-ages" data-embeddable data-source="receivables"><h2 class="td-h2">How late, FY27 bills</h2><p class="td-muted">Unpaid amount by days past the due date</p><div class="td-beer" data-draw="rAges"></div></section>
+<section class="td-card" id="rec-by-bar" data-embeddable data-source="receivables"><h2 class="td-h2">Bars past their credit period</h2><p class="td-muted">FY27 bills, most overdue first. Tap a bar to see its bills.</p>
+<div class="td-scroll"><table class="td-table"><thead><tr><th>Bar</th><th>Overdue</th><th>Days late</th><th>Bills</th><th>Oldest overdue bill</th><th>Billed by</th></tr></thead><tbody data-draw="rByBar"></tbody></table></div></section>
+<section class="td-card" id="rec-old" data-embeddable data-source="receivables"><h2 class="td-h2">Older bills to check in Tally</h2><p class="td-muted">Unpaid bills from before April 2026, left out of the figures above. Some may have been paid without the receipt being matched to the bill.</p>
+<div class="td-scroll"><table class="td-table"><thead><tr><th>Bar</th><th>Unpaid</th><th>Bills</th><th>Oldest bill</th><th>Billed by</th></tr></thead><tbody data-draw="rOld"></tbody></table></div></section>
 </section>
 <section class="td-tab" id="tab-trends" role="tabpanel" aria-labelledby="open-trends" hidden>
 <section class="td-two">
@@ -828,6 +844,38 @@ dash.draw('sChart',el=>{const c0=cur();if(!c0){el.textContent=bad('channels')?ms
   const tip=d3.select(el).append('div').attr('class','td-tip').attr('hidden','');
   svg.append('g').selectAll('rect').data(d).join('rect').attr('x',r=>x(r.name)-x.step()*.125).attr('width',x.step()).attr('y',m.t).attr('height',H-m.t-m.b).style('fill','transparent').on('pointerenter pointerdown',(e,r)=>{tip.attr('hidden',null).selectAll('div').data([r.name,...CH.map((c,j)=>c+': '+lk(r.v[j])),'Total: '+lk(r.sales)]).join('div').text(t=>t);const w=tip.node().offsetWidth;tip.style('left',Math.max(0,Math.min(W-w,x(r.name)+x.bandwidth()/2-w/2))+'px').style('top','0px')}).on('pointerleave',()=>tip.attr('hidden',''))});
 [['sU1','year','month'],['sU2','year by year','month by month'],['sU3','Year by year','Month by month']].forEach(([n,a,b])=>dash.draw(n,el=>{const r=cur();el.textContent=r&&r.year===AY?a:b}));
+}</script>
+
+<script>{
+// Receivables: unpaid bills from Tally's Bills Receivable. FY27 bills make the figures; older ones are listed to check.
+{const R0r=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}),rs=v=>'₹'+R0r.format(Math.round(v)),FY='2026-04-01',openBars=new Set();
+const rec=()=>{const d=dash.data('receivables');return d.status==='ok'?d.data:null};
+const fy27=()=>{const v=rec();return v?v.filter(r=>r.date>=FY):null};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],dd=x=>x?Number(x.slice(8,10))+' '+MON[Number(x.slice(5,7))-1]+' '+x.slice(0,4):'—';
+dash.draw('rAsOf',el=>{const v=rec();el.textContent=v&&v.length?dd(v[0].as_of):'—'});
+const kp=(name,f,cnt)=>{dash.draw(name,el=>{const v=fy27();if(!v){el.textContent='—';return}el.textContent=rs(d3.sum(v.filter(f),r=>r.amount))});
+  dash.draw(name+'N',el=>{const v=fy27();if(!v){el.textContent='—';return}el.textContent=cnt(v.filter(f),v)})};
+kp('rTotal',r=>true,q=>q.length+' bills, '+new Set(q.map(r=>r.bar)).size+' bars');
+kp('rOver',r=>r.overdue>0,(q,v)=>q.length+' bills, '+(d3.sum(q,r=>r.amount)/d3.sum(v,r=>r.amount)*100).toFixed(0)+'% of unpaid');
+kp('rOver30',r=>r.overdue>30,q=>q.length+' bills');
+dash.draw('rBars',el=>{const v=fy27();el.textContent=v?String(new Set(v.filter(r=>r.overdue>0).map(r=>r.bar)).size):'—'});
+dash.draw('rBarsN',el=>{const v=fy27();if(!v){el.textContent='—';return}el.textContent=new Set(v.filter(r=>r.overdue>30).map(r=>r.bar)).size+' of them more than 30 days late'});
+dash.draw('rAges',el=>{const v=fy27();if(!v){el.textContent='';return}const B=[['Not due yet',r=>r.overdue<=0],['1–30 days',r=>r.overdue>0&&r.overdue<=30],['31–60 days',r=>r.overdue>30&&r.overdue<=60],['61–90 days',r=>r.overdue>60&&r.overdue<=90],['Over 90 days',r=>r.overdue>90]];
+  const a=B.map(([n,f])=>[n,d3.sum(v.filter(f),r=>r.amount)]),t=d3.sum(a,x=>x[1]),mx=d3.max(a,x=>x[1])||1;
+  el.replaceChildren(...a.flatMap(([n,x],i)=>{const s1=document.createElement('span'),b=document.createElement('span'),c=document.createElement('b');s1.textContent=n;b.className='td-bar';b.style.width=x/mx*100+'%';b.style.background=i?tdColors[1]:tdColors[0];c.textContent=rs(x)+' · '+(t?x/t*100:0).toFixed(0)+'%';return[s1,b,c]}))});
+const trow=(cells,cls)=>{const t=document.createElement('tr');if(cls)t.className=cls;cells.forEach((x,i)=>{const c=document.createElement('td');c.textContent=x;if(!i)c.className='wrap';t.append(c)});return t};
+dash.draw('rByBar',el=>{const v=fy27();if(!v){el.replaceChildren();return}const od=v.filter(r=>r.overdue>0);
+  const g=d3.rollups(od,q=>q,r=>r.bar).map(([bar,q])=>({bar,q,amt:d3.sum(q,r=>r.amount),co:[...new Set(q.map(r=>r.company))].join(', '),old:d3.min(q,r=>r.date),late:d3.max(q,r=>r.overdue)})).sort((a,b)=>b.amt-a.amt);
+  if(!g.length){el.replaceChildren(trow(['No bar is past its credit period']));return}
+  const rows=[];g.forEach(x=>{const o=openBars.has(x.bar),t=trow([x.bar,rs(x.amt),String(x.late),String(x.q.length),dd(x.old),x.co],'rec-bar'+(o?' open':''));t.tabIndex=0;t.setAttribute('aria-expanded',o?'true':'false');
+    const tog=()=>{o?openBars.delete(x.bar):openBars.add(x.bar);dash.draw('rByBar')};t.addEventListener('click',tog);t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});rows.push(t);
+    if(o)x.q.slice().sort((a,b)=>b.overdue-a.overdue).forEach(r=>rows.push(trow([r.ref+' · '+dd(r.date),rs(r.amount),String(r.overdue),'','due '+dd(r.due),r.company],'rec-bill')))});
+  el.replaceChildren(...rows)});
+dash.draw('rOld',el=>{const v=rec();if(!v){el.replaceChildren();return}const o=v.filter(r=>r.date<FY);if(!o.length){el.replaceChildren(trow(['None']));return}
+  const g=d3.rollups(o,q=>q,r=>r.bar).map(([bar,q])=>({bar,amt:d3.sum(q,r=>r.amount),co:[...new Set(q.map(r=>r.company))].join(', '),n:q.length,old:d3.min(q,r=>r.date)})).sort((a,b)=>b.amt-a.amt);
+  const t=trow(['Total',rs(d3.sum(g,x=>x.amt)),String(d3.sum(g,x=>x.n)),'','']);t.style.fontWeight='600';
+  el.replaceChildren(...g.map(x=>trow([x.bar,rs(x.amt),String(x.n),dd(x.old),x.co])),t)});
+}
 }</script>
 
 </div>
