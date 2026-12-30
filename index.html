@@ -136,7 +136,7 @@ async function tdReadAll(table) {
 }
 
 // ── Small stand-in for the dashboard runtime: loaders, calculations and draws ──
-(()=>{const SPEC={"live": ["bar_beers", "bar_detail", "bar_kegs", "bar_months", "bar_rates", "bar_years", "events", "month_to_date"], "files": ["periods", "pnl", "bar_history", "bar_beer_history", "bar_detail_history", "store_history"], "sheets": ["bank_saga", "bank_drifters", "bank_hospitality", "bank_brewing", "growler_web", "growler_rest", "growler_rate", "patel_kegs"]},S={},A={},LD={},C={},DD={},ON=[],CACHE={};let MODE='loading';
+(()=>{const SPEC={"live": ["bar_beers", "bar_detail", "bar_kegs", "bar_months", "bar_rates", "bar_years", "events", "month_to_date"], "files": ["periods", "pnl", "bar_history", "bar_beer_history", "bar_detail_history", "store_history", "bank_tally"], "sheets": ["growler_web", "growler_rest", "growler_rate", "patel_kegs"]},S={},A={},LD={},C={},DD={},ON=[],CACHE={};let MODE='loading';
 const wrap=r=>'<untrusted-data-x>\n'+JSON.stringify(r)+'\n</untrusted-data-x>';
 const data=i=>{if(i in CACHE)return CACHE[i];let out;
   if(C[i]){const v=C[i].inputs.map(x=>data(x)),bad=v.find(x=>x.status!=='ok');if(bad)out={status:bad.status,data:null};else{try{out={status:'ok',data:C[i].fn(...v.map(x=>structuredClone(x.data)))}}catch(e){console.error(i,e);out={status:'error',data:null}}}}
@@ -414,9 +414,9 @@ window.finStart=()=>{run();load()};window.finReload=load})();
 </section>
 <section class="td-tab" id="tab-cash" role="tabpanel" aria-labelledby="open-cash" hidden>
 <div class="td-card" id="cash" data-embeddable><h2 class="td-h2">Cash in bank</h2>
-<p class="td-muted" id="cash-old" hidden>The bank sheets stop at <span data-draw="cashTo">—</span>, so these aren’t today’s balances.</p>
+<p class="td-muted" id="cash-old" hidden>The Tally bank balances run to <span data-draw="cashTo">—</span>, so these aren’t today’s balances.</p>
 <div id="cash-now" hidden><p class="td-big" data-draw="cashTotal">—</p><p class="td-muted">Covers <span data-draw="cashMonths">—</span> months of costs, at the average of the last 3 months</p></div>
-<div class="td-scroll"><table class="td-table" data-source="cash" data-row-key="account"><thead><tr><th data-field="account">Account</th><th data-field="balance">Balance</th><th data-field="upto">Last entry</th></tr></thead><tbody data-draw="cashBody"></tbody></table></div></div>
+<div class="td-scroll"><table class="td-table" data-source="cash" data-row-key="account"><thead><tr><th data-field="account">Account</th><th data-field="balance">Balance</th><th data-field="upto">As of</th></tr></thead><tbody data-draw="cashBody"></tbody></table></div></div>
 </section>
 <section class="td-tab" id="tab-trends" role="tabpanel" aria-labelledby="open-trends" hidden>
 <section class="td-two">
@@ -550,7 +550,6 @@ dash.draw('pnlBody',el=>{const d=dash.data('pnl');if(d.status!=='ok'){el.replace
 <script>{
 const IN=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}),mon=d3.utcFormat('%b %Y'),day=d3.utcFormat('%-d %b %Y'),iso=s=>new Date(s+(s.length===7?'-01':'')+'T00:00:00Z');
 ['month_to_date'].forEach(i=>dash.loader(i,{description:'Reads the rows out of the orders system’s answer.',fn:({answer})=>{const t=typeof answer==='string'?answer:answer.result,m=t.match(/<untrusted-data-[^>]+>\n([\s\S]*?)\n<\/untrusted-data-/);if(!m)throw new Error('The orders system sent an answer this page could not read.');const rows=JSON.parse(m[1]);rows.forEach(r=>['kegs','litres','revenue','bar_sales'].forEach(k=>{if(k in r)r[k]=Number(r[k])}));return rows}}));
-['bank_saga','bank_drifters','bank_hospitality','bank_brewing'].forEach(i=>dash.loader(i,{description:'Keeps the date, money in and money out of each entry.',fn:({answer})=>{const v=answer.values;if(!v)throw new Error('The bank sheet sent no rows.');const n=s=>Number(String(s||'0').replace(/,/g,''))||0;return v.filter(r=>/^\d{1,2}[-\/]\d{1,2}[-\/]\d{4}$/.test(String(r[0]||'').trim())).map(r=>{const[d,m,y]=r[0].trim().split(/[-\/]/);return{date:y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'),cr:n(r[2]),dr:n(r[3])}})}}));
 dash.calc('mtd',{inputs:['month_to_date'],title:'This month so far against last month',description:'The same days of both months.',fn:(days)=>{const w=days.map(r=>({...r,per_order:r.orders?r.litres/r.orders:null})),a=w.find(r=>r.span==='this'),b=w.find(r=>r.span==='last');if(!a)return[];
   const o={...a};['bar_sales','litres','kegs','orders','per_order','customers'].forEach(k=>{o[k+'_change']=b&&b[k]?(a[k]/b[k]-1)*100:null});o.last_month=b?b.month:'';return[o]}});
 const now=()=>{const d=dash.data('mtd');return d.status==='ok'&&d.data.length?d.data[0]:null};
@@ -562,8 +561,8 @@ dash.draw('nowDay',el=>{const r=now();r?one(el,'to_day',r.to_day):el.textContent
 dash.draw('noRate',el=>{const r=now();r?one(el,'orders_without_rate',r.orders_without_rate):el.textContent='—'});
 dash.onData(()=>{const r=now();document.querySelectorAll('#norate').forEach(e=>e.hidden=!(r&&r.orders_without_rate>0))});
 const ok=i=>{const d=dash.data(i);return d.status==='ok'?d.data:null};
-dash.calc('cash',{inputs:['bank_saga','bank_drifters','bank_hospitality','bank_brewing'],title:'Bank balances',description:'Money in less money out of each bank sheet, opening balance included.',fn:(saga,drifters,hospitality,brewing)=>
-  [['SAGA',saga],['Drifters (2 Down account)',drifters],['Two Down Hospitality',hospitality],['Two Down Brewing',brewing]].filter(x=>x[1].length).map(([account,r])=>({account,balance:r.reduce((a,x)=>a+x.cr-x.dr,0),upto:r.reduce((a,x)=>x.date>a?x.date:a,'')}))});
+dash.calc('cash',{inputs:['bank_tally'],title:'Bank balances',description:'Closing balance of each bank account in Tally, all four companies.',fn:(rows)=>
+  rows.map(r=>({account:r.company+' · '+r.account,balance:Number(r.balance),upto:r.upto}))});
 dash.calc('cash_cover',{inputs:['cash','periods'],title:'Cash against monthly costs',description:'All bank balances, divided by average monthly costs over the last three months on record.',fn:(cash,periods)=>{const m=periods.filter(r=>r.month).slice(-3),cost=m.reduce((a,r)=>a+r.net_revenue-r.ebitda,0)/m.length,total=cash.reduce((a,r)=>a+r.balance,0);
   return[{total,months:total/cost,newest:cash.reduce((a,r)=>r.upto>a?r.upto:a,'')}]}});
 const cc=()=>{const d=ok('cash_cover');return d&&d[0]&&d[0].newest?d[0]:null},c1=(el,f,t)=>{const s=document.createElement('span');s.dataset.source='cash_cover';s.dataset.field=f;s.dataset.row='0';s.textContent=t;el.replaceChildren(s)};
