@@ -153,11 +153,13 @@ const run=()=>{ON.forEach(f=>{try{f()}catch(e){console.error(e)}});drawAll()};
 const say=t=>{const b=document.getElementById('fin-status');if(!b)return;b.textContent=t||'';b.hidden=!t};
 async function load(){say('Loading the latest numbers…');MODE='loading';for(const k in CACHE)delete CACHE[k];
   const h={apikey:SB_KEY,'Content-Type':'application/json'};
-  try{const [f,l]=await Promise.all([fetch(SB_URL+'/rest/v1/finance?select=id,data,updated_at',{headers:h}),fetch(SB_URL+'/rest/v1/rpc/fin_live',{method:'POST',headers:h,body:'{}'})]);
+  try{const [f,l,gw]=await Promise.all([fetch(SB_URL+'/rest/v1/finance?select=id,data,updated_at',{headers:h}),fetch(SB_URL+'/rest/v1/rpc/fin_live',{method:'POST',headers:h,body:'{}'}),fetch(SB_URL+'/rest/v1/kegs?select=data,updated_at&id=eq.__fin_growler__',{headers:h}).catch(()=>null)]);
     if(!f.ok||!l.ok)throw new Error((f.ok?l:f).status);
     const fr=await f.json(),lv=await l.json();
     fr.forEach(r=>{if(SPEC.files.includes(r.id))S[r.id]=r.data;else A[r.id]=r.data});
     SPEC.live.forEach(k=>{A[k]=wrap(lv[k]||[])});
+    // growler tables copied from the Patel sheet every 30 minutes (FinanceSync.gs); the saved copy is the fallback
+    try{if(gw&&gw.ok){const g=(await gw.json())[0];const fg=g&&g.data&&g.data.finGrowler;if(fg)Object.keys(fg).forEach(k=>{if(fg[k]&&fg[k].values)A[k]=fg[k]})}}catch(_){}
     MODE='ok';const up=fr.map(r=>r.updated_at).sort().pop();say('');
     const u=document.getElementById('fin-updated');if(u&&up)u.textContent='Tally and bank numbers updated '+new Date(up).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'. Orders are live.';
   }catch(e){console.error(e);MODE='error';say('The numbers could not be loaded. Check the connection and press Refresh.')}
